@@ -1,23 +1,18 @@
+//2026/12/17  15:55
 /*
-@Name：PingMe 自动化签到+视频奖励 (Loon版 - 修复版)
-@Author：怎么肥事 
+@Name：PingMe 每日签到与视频奖励
+@Author：TG@ZenMoFiShi
+[rewrite_local]
+^https:\/\/api\.pingmeapp\.net\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pingme.js
+^https:\/\/api\.pingmeapp\.net\/app\/getInviteCode url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pingme.js
 
-[Script]
-http-request ^https:\/\/api\.pingmeapp\.net\/app\/queryBalanceAndBonus script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/PingMe_Loon.js, requires-body=false, timeout=10, tag=PingMe获取Cookie
-
-[Cron]
-cron "30 8,20 * * *" script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/PingMe_Loon.js, timeout=60, tag=PingMe签到
+[task_local]
+25 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pingme.js, tag=PingMe签到与5次视频, require-devices=18784FD7C73A, enabled=true
 
 [MITM]
 hostname = api.pingmeapp.net
+
 */
-
-const scriptName = 'PingMe';
-const ckKey = 'pingme_capture_v3';
-const SECRET = '0fOiukQq7jXZV2GRi9LGlO';
-const MAX_VIDEO = 5;
-const VIDEO_DELAY = 8000;
-
 function MD5(string) {
   function RotateLeft(lValue, iShiftBits) { return (lValue << iShiftBits) | (lValue >>> (32 - iShiftBits)); }
   function AddUnsigned(lX, lY) {
@@ -91,218 +86,197 @@ function MD5(string) {
   return (WordToHex(a) + WordToHex(b) + WordToHex(c) + WordToHex(d)).toLowerCase();
 }
 
-function getUTCSignDate() {
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  return `${now.getUTCFullYear()}-${pad(now.getUTCMonth()+1)}-${pad(now.getUTCDate())} ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
-}
 
-function normalizeHeaderNameMap(headers) {
-  const out = {};
-  Object.keys(headers || {}).forEach(k => out[k] = headers[k]);
-  return out;
-}
+const PM_NAME = 'PingMe';
+const PM_STORE = 'pingme_qx_accounts_v3';
+const PM_INVITER = 'pingme_qx_inviter';
+const PM_SECRET = '0fOiukQq7jXZV2GRi9LGlO';
+const PM_HOST = 'https://api.pingmeapp.net/app/';
+const PM_VIDEO_COUNT = 5;
+const PM_VIDEO_GAP = 30000;
+const pmIsRequest = typeof $request !== 'undefined' && !!$request;
+const pmIsResponse = typeof $response !== 'undefined' && !!$response;
 
-function parseRawQuery(url) {
-  const query = (url.split('?')[1] || '').split('#')[0];
-  const rawMap = {};
-  query.split('&').forEach(pair => {
+function pmDecode(value) {
+  try { return decodeURIComponent(String(value || '')); } catch (_) { return String(value || ''); }
+}
+function pmParse(text) {
+  const result = {};
+  String(text || '').split('&').forEach(pair => {
     if (!pair) return;
-    const idx = pair.indexOf('=');
-    if (idx < 0) return;
-    const k = pair.slice(0, idx);
-    const v = pair.slice(idx + 1);
-    rawMap[k] = v;
+    const i = pair.indexOf('=');
+    if (i > 0) result[pair.slice(0, i)] = pair.slice(i + 1);
   });
-  return rawMap;
+  return result;
 }
-
-function buildSignedParamsRaw(capture) {
-  const params = {};
-  Object.keys(capture.paramsRaw || {}).forEach(k => {
-    if (k !== 'sign' && k !== 'signDate') params[k] = capture.paramsRaw[k];
+function pmCapture(request) {
+  const url = String(request.url || '');
+  if (url.indexOf('?') >= 0) return pmParse(url.split('?')[1].split('#')[0]);
+  return pmParse(request.body || '');
+}
+function pmSignDate() {
+  const d = new Date();
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}`;
+}
+function pmSigned(account, extra) {
+  const p = {};
+  Object.keys(account.raw).forEach(k => {
+    if (k !== 'sign' && k !== 'signDate') p[k] = pmDecode(account.raw[k]);
   });
-  params.signDate = getUTCSignDate();
-  const signBase = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join('&');
-  params.sign = MD5(signBase + SECRET);
-  return params;
+  Object.keys(extra || {}).forEach(k => { p[k] = extra[k]; });
+  p.signDate = pmSignDate();
+  const plain = Object.keys(p).sort().map(k => `${k}=${p[k]}`).join('&');
+  p.sign = MD5(plain + PM_SECRET);
+  return p;
+}
+function pmHeaders(account) {
+  const h = {};
+  Object.keys(account.headers || {}).forEach(k => {
+    const lower = k.toLowerCase();
+    if (['content-length', 'host', ':authority', ':method', ':path', ':scheme', 'cookie'].indexOf(lower) < 0) h[k] = account.headers[k];
+  });
+  h.Host = 'api.pingmeapp.net';
+  h.Accept = 'application/json';
+  if (!h['User-Agent'] && !h['user-agent']) h['User-Agent'] = account.ua || 'PingMe/1.9.4 Alamofire/5.11.2';
+  return h;
+}
+function pmError(err) {
+  return (err && (err.error || err.message)) || String(err || '未知错误');
+}
+function pmRequest(account, path, extra) {
+  const p = pmSigned(account, extra);
+  const query = Object.keys(p).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(p[k])}`).join('&');
+  const options = { url: PM_HOST + path + '?' + query, headers: pmHeaders(account), timeout: 20 };
+  if (account.policy) options.node = account.policy === 'direct' ? 'DIRECT' : account.policy;
+  return new Promise((resolve, reject) => $httpClient.get(options, (err, response, body) => {
+    if (err) return reject(new Error(pmError(err)));
+    resolve({ statusCode: response && (response.status || response.statusCode), body: body || '' });
+  })).then(resp => {
+    let obj;
+    try { obj = JSON.parse(resp.body || '{}'); } catch (_) { throw new Error(`HTTP ${resp.statusCode}，响应不是 JSON`); }
+    if (resp.statusCode !== 200) throw new Error(`HTTP ${resp.statusCode}`);
+    if (obj.retcode !== undefined && obj.retcode !== 0) {
+      const error = new Error(obj.retmsg || '业务请求失败');
+      error.code = obj.retcode;
+      throw error;
+    }
+    return obj.result !== undefined ? obj.result : obj;
+  });
+}
+function pmLoad() {
+  try { return JSON.parse($persistentStore.read(PM_STORE) || '{}'); } catch (_) { return {}; }
+}
+function pmSave(store) { $persistentStore.write(JSON.stringify(store), PM_STORE); }
+function pmSleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+function pmNotify(title, body) { $notification.post(PM_NAME, title, body || ''); }
+function pmAccountId(raw) { return MD5((raw.callpin || '') + '|' + (raw.uniquedeviceid || '')).slice(0, 12); }
+function pmAmount(result, fallback) {
+  if (result.bonus !== undefined) return result.bonus;
+  if (result.checkinbonus !== undefined) return result.checkinbonus;
+  if (result.videobonus !== undefined) return result.videobonus;
+  return fallback;
 }
 
-function buildUrl(path, capture) {
-  const params = buildSignedParamsRaw(capture);
-  const qs = Object.keys(params).map(k => `${k}=${encodeURIComponent(params[k])}`).join('&');
-  return `https://api.pingmeapp.net/app/${path}?${qs}`;
-}
-
-function cloneHeaders(headers) {
-  const out = {};
-  Object.keys(headers || {}).forEach(k => out[k] = headers[k]);
-  return out;
-}
-
-function buildHeaders(capture) {
-  const headers = cloneHeaders(capture.headers || {});
-  delete headers['Content-Length']; delete headers['content-length'];
-  delete headers[':authority']; delete headers[':method']; delete headers[':path']; delete headers[':scheme'];
-  headers['Host'] = 'api.pingmeapp.net';
-  headers['Accept'] = headers['Accept'] || 'application/json';
-  return headers;
-}
-
-function notifyDone(title, body) {
-  if (typeof $notification !== 'undefined') {
-    $notification.post(scriptName, title, body);
-  } else if (typeof $notify !== 'undefined') {
-    $notify(scriptName, title, body);
+async function pmBalance(id, account, store) {
+  if (account.policy) return pmRequest(account, 'queryBalanceAndBonus');
+  let result;
+  try {
+    result = await pmRequest(account, 'queryBalanceAndBonus');
+    account.policy = '𝑷𝒓𝒐𝒙𝒚';
+  } catch (e) {
+    if (e.code !== 100008) throw e;
+    account.policy = 'direct';
+    const result = await pmRequest(account, 'queryBalanceAndBonus');
+    store[id].policy = 'direct';
+    pmSave(store);
+    return result;
   }
+  store[id].policy = account.policy;
+  pmSave(store);
+  return result;
 }
-
-// 判断运行环境
-const isLoon = typeof $httpClient !== 'undefined';
-const isQuanX = typeof $task !== 'undefined';
-
-// 获取请求部分
-if (typeof $request !== 'undefined' && $request) {
-  const capture = {
-    url: $request.url,
-    paramsRaw: parseRawQuery($request.url),
-    headers: normalizeHeaderNameMap($request.headers || {})
-  };
-  
-  if (isLoon) {
-    $persistentStore.write(JSON.stringify(capture), ckKey);
-  } else {
-    $prefs.setValueForKey(JSON.stringify(capture), ckKey);
-  }
-  
-  notifyDone('✅ 参数抓取成功', `已保存请求头+参数`);
-  console.log(`【${scriptName}】capture:\n${JSON.stringify(capture, null, 2)}`);
-  $done();
-} else {
-  // 定时任务执行部分
-  let raw;
-  if (isLoon) {
-    raw = $persistentStore.read(ckKey);
-  } else {
-    raw = $prefs.valueForKey(ckKey);
-  }
-  
-  if (!raw) {
-    notifyDone('⚠️ 未抓到参数', '先打开 PingMe 触发一次 ');
-    $done();
-  } else {
-    let capture;
-    try { 
-      capture = JSON.parse(raw); 
+async function pmExecute(id, account, store) {
+  const label = account.label || id;
+  const messages = [];
+  const before = await pmBalance(id, account, store);
+  messages.push(`出口：${account.policy === 'direct' ? '直连' : '代理'}`);
+  messages.push(`余额：${before.balance} Coins`);
+  if (before.isallowcheckin) {
+    try {
+      const result = await pmRequest(account, 'checkIn');
+      messages.push(`签到：成功，+${pmAmount(result, before.checkinbonus)} Coins`);
+    } catch (e) { messages.push(`签到：${pmError(e)}`); }
+  } else messages.push(`签到：${before.notallowcheckinreason || '今日已完成'}`);
+  let videoOK = 0;
+  let videoCoins = 0;
+  if (before.isallowvideobonus === false) {
+    messages.push(`视频：${before.notallowvideobonusreason || '当前不可领取，跳过无效请求'}`);
+  } else for (let i = 1; i <= PM_VIDEO_COUNT; i++) {
+    try {
+      const result = await pmRequest(account, 'videoBonus');
+      const amount = Number(pmAmount(result, before.videobonus)) || 0;
+      videoOK++;
+      videoCoins += amount;
+      messages.push(`视频 ${i}/5：+${amount} Coins`);
     } catch (e) {
-      notifyDone('⚠️ 参数损坏', '请重新打开 PingMe 抓参');
-      $done();
-      return;
+      messages.push(`视频 ${i}/5：${pmError(e)}`);
+      break;
     }
-
-    const headers = buildHeaders(capture);
-    const msgs = [];
-
-    // 修复：统一封装 HTTP 请求，兼容 Loon 和 QX
-    function fetchApi(path) {
-      return new Promise((resolve, reject) => {
-        const url = buildUrl(path, capture);
-        const options = {
-          url: url,
-          method: 'GET',
-          headers: headers
-        };
-        
-        if (isLoon) {
-          // Loon: $httpClient.get(options, callback(error, response, data))
-          // 注意：成功时 error 为 null，data 是响应体字符串
-          $httpClient.get(options, (error, response, data) => {
-            if (error) {
-              console.log(`【${scriptName}】请求失败: ${error}`);
-              reject({ error: error });
-            } else {
-              console.log(`【${scriptName}】${path} 响应状态: ${response.status}`);
-              // 关键修复：Loon 的 data 直接是 body 字符串，需要包装成 {body: data} 格式以兼容后续代码
-              resolve({ body: data });
-            }
-          });
-        } else if (isQuanX) {
-          // QX: $task.fetch(options).then(response => {response.body})
-          $task.fetch(options).then(response => {
-            resolve({ body: response.body });
-          }).catch(reason => {
-            reject({ error: reason.error });
-          });
-        } else {
-          reject({ error: '未知环境' });
-        }
-      });
-    }
-
-    function doVideoLoop(count) {
-      let i = 0;
-      function next() {
-        if (i >= count) return Promise.resolve();
-        return new Promise(resolve => {
-          setTimeout(() => {
-            i++;
-            fetchApi('videoBonus').then(res => {
-              try {
-                const d = JSON.parse(res.body);
-                if (d.retcode === 0) {
-                  msgs.push(`🎬 视频${i}：+${d.result?.bonus || '?'} Coins`);
-                  resolve(next());
-                } else {
-                  msgs.push(`⏸ 视频${i}：${d.retmsg}`);
-                  resolve();
-                }
-              } catch (e) {
-                msgs.push(`❌ 视频${i}：解析失败`);
-                console.log(`【${scriptName}】视频${i}解析错误: ${e}, 原始数据: ${res.body}`);
-                resolve();
-              }
-            }).catch(err => {
-              msgs.push(`❌ 视频${i}：${err.error || '请求失败'}`);
-              resolve();
-            });
-          }, i === 0 ? 1500 : VIDEO_DELAY);
-        });
-      }
-      return next();
-    }
-
-    fetchApi('queryBalanceAndBonus').then(res => {
-      try {
-        const d = JSON.parse(res.body);
-        if (d.retcode === 0) msgs.push(`💰 余额：${d.result.balance} Coins`);
-        else msgs.push(`⚠️ 查询：${d.retmsg}`);
-      } catch (e) {
-        msgs.push('❌ 查询：解析失败');
-        console.log(`【${scriptName}】查询余额解析错误: ${e}, 原始数据: ${res.body}`);
-      }
-      return fetchApi('checkIn');
-    }).then(res => {
-      try {
-        const d = JSON.parse(res.body);
-        if (d.retcode === 0) msgs.push(`✅ 签到：${(d.result?.bonusHint || d.retmsg || '').replace(/\n/g, ' ')}`);
-        else msgs.push(`⚠️ 签到：${d.retmsg}`);
-      } catch (e) {
-        msgs.push('❌ 签到：解析失败');
-        console.log(`【${scriptName}】签到解析错误: ${e}, 原始数据: ${res.body}`);
-      }
-      return doVideoLoop(MAX_VIDEO);
-    }).then(() => {
-      return fetchApi('queryBalanceAndBonus');
-    }).then(res => {
-      try {
-        const d = JSON.parse(res.body);
-        if (d.retcode === 0) msgs.push(`💰 最新余额：${d.result.balance} Coins`);
-      } catch (e) {}
-      notifyDone('🎉 任务完成', msgs.join('\n'));
-      $done();
-    }).catch(err => {
-      notifyDone('❌ 任务失败', msgs.join('\n') + '\n' + (err.error || String(err)));
-      $done();
-    });
+    if (i < PM_VIDEO_COUNT) await pmSleep(PM_VIDEO_GAP);
   }
+  messages.push(`视频合计：成功 ${videoOK}/5，+${videoCoins.toFixed(4)} Coins`);
+  const code = $persistentStore.read(PM_INVITER) || '';
+  if (before.canSetInviter && code) {
+    try { await pmRequest(account, 'setInviter', { inviteCode: code }); messages.push('邀请码：回填成功'); }
+    catch (e) { messages.push(`邀请码：${pmError(e)}`); }
+  }
+  const after = await pmRequest(account, 'queryBalanceAndBonus');
+  const delta = Number(after.balance) - Number(before.balance);
+  messages.push(`最新余额：${after.balance} Coins（${delta >= 0 ? '+' : ''}${delta.toFixed(4)}）`);
+  return `${label}\n${messages.join('\n')}`;
+}
+async function pmTask() {
+  const store = pmLoad();
+  const ids = Object.keys(store);
+  if (!ids.length) { pmNotify('需要重新获取 CK', '打开「我的」页，等待余额加载完成'); return; }
+  const output = [];
+  for (let i = 0; i < ids.length; i++) {
+    const account = store[ids[i]];
+    try { output.push(await pmExecute(ids[i], account, store)); }
+    catch (e) { output.push(`${account.label || ids[i]}\n失败：${pmError(e)}\n请冷启动 App 并重新进入「我的」页更新 CK`); }
+    if (i + 1 < ids.length) await pmSleep(3000);
+  }
+  pmNotify(`执行完成（${ids.length} 个账号）`, output.join('\n——————\n'));
+}
+if (pmIsResponse) {
+  try {
+    const obj = JSON.parse($response.body || '{}');
+    const code = obj && obj.result && obj.result.inviteCode;
+    if (code && $persistentStore.read(PM_INVITER) !== code) {
+      $persistentStore.write(code, PM_INVITER);
+      pmNotify('邀请码已保存', '允许绑定邀请人的账号会在任务中自动回填');
+    }
+  } catch (e) { console.log(`[PingMe] 邀请码解析失败：${pmError(e)}`); }
+  $done({});
+} else if (pmIsRequest) {
+  try {
+    const raw = pmCapture($request);
+    if (!raw.callpin || !raw.uniquedeviceid || !raw.email) throw new Error('缺少账号、设备或邮箱参数');
+    const headers = {};
+    let ua = '';
+    Object.keys($request.headers || {}).forEach(k => {
+      headers[k] = $request.headers[k];
+      if (k.toLowerCase() === 'user-agent') ua = $request.headers[k];
+    });
+    const store = pmLoad();
+    const id = pmAccountId(raw);
+    const isNew = !store[id];
+    store[id] = { raw, headers, ua, label: pmDecode(raw.email), updatedAt: Date.now() };
+    pmSave(store);
+    pmNotify(isNew ? '新版 CK 已获取' : '新版 CK 已更新', `${store[id].label}\n账号数：${Object.keys(store).length}\n原始请求头：已保存`);
+  } catch (e) { pmNotify('CK 获取失败', pmError(e)); }
+  $done({});
+} else {
+  pmTask().catch(e => pmNotify('任务异常', pmError(e))).then(() => $done(), () => $done());
 }

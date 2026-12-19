@@ -17,7 +17,7 @@
 | 名称 | 类型 | 功能简介 | 直链 |
 |---|---|---|---|
 | WeTalk | LPX | 自动获取 Cookie、每日签到及 5 次视频奖励 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/WeTalk.lpx` |
-| PingMe | LPX | 获取 Token 与每日签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/PingMe.lpx` |
+| PingMe | LPX | 自动获取 CK、每日签到及 5 次视频奖励 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/PingMe.lpx` |
 | Reddit 去广告 | LPX | 过滤推广、关闭 NSFW、自动翻译 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/reddit-clean.lpx` |
 | 酷狗音乐VIP | LPX | 解锁会员及歌曲，去广告 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/kugouvip.lpx` |
 | iios签到 | LPX | 获取请求头并按设定 Cron 自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/iios_checkin.lpx` |
@@ -59,10 +59,10 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx
 - 使用 Loon 持久化存储保存账号信息
 
 ### PingMe
-- 获取 Token
-- 默认每 4 小时第 10 分钟执行一次签到任务
-- 按设定 Cron 自动执行签到
-- 支持在插件参数中控制 Token 获取与定时任务开关
+- 自动从余额、个人资料、邀请码等接口获取/更新 CK
+- 获取并保存邀请码
+- 每天 08:25 执行签到和最多 5 次视频奖励
+- 使用 Loon 持久化存储保存账号信息
 
 ### Reddit 去广告
 - 过滤 GraphQL 返回中的推广内容
