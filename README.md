@@ -25,6 +25,7 @@
 | 喜马拉雅会员增强 | LPX | 解锁会员、大师课、音质/音效、下载与播放器皮肤，并净化部分广告 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ximalaya.lpx` |
 | 菜谱大全会员增强 | LPX | 香哈菜谱 / 菜谱大全 / 烘焙小屋会员解锁与内容增强 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/caipu.lpx` |
 | 拼多多打卡 | LPX | 自动获取登录凭证并每日打卡 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx` |
+| 一点万象签到 | LPX | 每日 00:01 自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx` |
 
 ### 插件直链汇总
 
@@ -38,6 +39,7 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mxy-lovekey.l
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ximalaya.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/caipu.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx
+https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
 ```
 
 ---
