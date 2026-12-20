@@ -1,5 +1,5 @@
 #!name=WeTalk 签到与视频奖励
-#!desc=自动获取 Cookie，执行每日签到与 5 次视频奖励
+#!desc=自动获取 Cookie，执行每日签到与 5 次视频奖励。共享策略组请合并仓库 Loon/WeTalk-PingMe.conf 并使用跟随分流。
 #!author=TG@ZenMoFiShi, Minis
 #!homepage=https://github.com/elyndareth-max/box
 #!openUrl=https://github.com/elyndareth-max/box/blob/main/Loon/LPX/WeTalk.lpx
@@ -7,7 +7,7 @@
 #!icon=https://raw.githubusercontent.com/fishdown/Icon/master/app/WeTalk.png
 #!system=iOS
 #!loon_version=3.2.4(787)
-#!date=2026-12-20 09:06:52
+#!date=2026-12-20 09:11:39
 
 [Argument]
 wtRoute = select, "跟随分流", "直连", "自定义", tag=任务分流, desc=仅影响定时及手动签到任务
