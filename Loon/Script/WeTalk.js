@@ -144,11 +144,20 @@ function wtHeaders(account) {
 function wtError(err) {
   return (err && (err.error || err.message)) || String(err || '未知错误');
 }
+function wtRoute() {
+  const raw = typeof $argument === 'string' ? $argument : '';
+  const m = /^route=(.*?)&node=([\s\S]*)$/.exec(raw);
+  if (!m || m[1] === '跟随分流') return '';
+  if (m[1] === '直连') return 'DIRECT';
+  if (m[1] === '自定义' && m[2].trim()) return m[2].trim();
+  throw new Error('请检查任务分流并填写自定义策略组或节点名称');
+}
 function wtRequest(account, path, extra) {
   const p = wtSigned(account, extra);
   const query = Object.keys(p).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(p[k])}`).join('&');
   const options = { url: WT_HOST + path + '?' + query, headers: wtHeaders(account), timeout: 20 };
-  if (account.policy === 'direct') options.node = 'DIRECT';
+  const node = wtRoute();
+  if (node) options.node = node;
   return new Promise((resolve, reject) => $httpClient.get(options, (err, response, body) => {
     if (err) {
       const timeout = /timeout|timed out|超时/i.test(wtError(err));
@@ -184,30 +193,21 @@ function wtAmount(result, fallback) {
   return fallback;
 }
 
-async function wtBalance(id, account, store) {
+async function wtBalance(account) {
   try { return await wtRequest(account, 'queryBalanceAndBonus'); }
   catch (e) {
-    if (e.code === 100008 && account.policy !== 'direct') {
-      const result = await wtRequest({...account, policy:'direct'}, 'queryBalanceAndBonus');
-      store[id].policy = account.policy = 'direct';
-      wtSave(store);
-      return result;
-    }
     if (!e.timeout) throw e;
-    console.log('[WeTalk] 余额查询超时，2 秒后按 Loon 分流重试一次');
+    console.log('[WeTalk] 余额查询超时，2 秒后按原策略重试一次');
     await wtSleep(2000);
-    const result = await wtRequest({...account, policy:null}, 'queryBalanceAndBonus');
-    delete account.policy;
-    delete store[id].policy;
-    wtSave(store);
-    return result;
+    return wtRequest(account, 'queryBalanceAndBonus');
   }
 }
 async function wtExecute(id, account, store) {
   const label = account.label || id;
   const messages = [];
-  const before = await wtBalance(id, account, store);
-  messages.push(`出口：${account.policy === 'direct' ? '直连' : 'Loon 分流'}`);
+  console.log('[WeTalk] 任务分流：' + (wtRoute() || '跟随分流'));
+  const before = await wtBalance(account);
+  messages.push(`任务分流：${wtRoute() || '跟随分流'}`);
   messages.push(`余额：${before.balance} Coins`);
   if (before.isallowcheckin) {
     try {
@@ -239,7 +239,7 @@ async function wtExecute(id, account, store) {
     catch (e) { messages.push(`邀请码：${wtError(e)}`); }
   }
   try {
-  const after = await wtBalance(id, account, store);
+  const after = await wtBalance(account);
   const delta = Number(after.balance) - Number(before.balance);
   messages.push(`最新余额：${after.balance} Coins（${delta >= 0 ? '+' : ''}${delta.toFixed(4)}）`);
   } catch (e) { messages.push(`最新余额查询失败：${wtError(e)}`); }
