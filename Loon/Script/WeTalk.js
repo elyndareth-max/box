@@ -148,9 +148,15 @@ function wtRequest(account, path, extra) {
   const p = wtSigned(account, extra);
   const query = Object.keys(p).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(p[k])}`).join('&');
   const options = { url: WT_HOST + path + '?' + query, headers: wtHeaders(account), timeout: 20 };
-  if (account.policy) options.node = account.policy === 'direct' ? 'DIRECT' : account.policy;
+  if (account.policy === 'direct') options.node = 'DIRECT';
   return new Promise((resolve, reject) => $httpClient.get(options, (err, response, body) => {
-    if (err) return reject(new Error(wtError(err)));
+    if (err) {
+      const timeout = /timeout|timed out|超时/i.test(wtError(err));
+      const error = new Error(path + (timeout ? ' 请求超时' : ' 网络请求失败'));
+      error.timeout = timeout;
+      console.log('[WeTalk] ' + error.message);
+      return reject(error);
+    }
     resolve({ statusCode: response && (response.status || response.statusCode), body: body || '' });
   })).then(resp => {
     let obj;
@@ -179,28 +185,29 @@ function wtAmount(result, fallback) {
 }
 
 async function wtBalance(id, account, store) {
-  if (account.policy) return wtRequest(account, 'queryBalanceAndBonus');
-  let result;
-  try {
-    result = await wtRequest(account, 'queryBalanceAndBonus');
-    account.policy = '𝑷𝒓𝒐𝒙𝒚';
-  } catch (e) {
-    if (e.code !== 100008) throw e;
-    account.policy = 'direct';
-    const result = await wtRequest(account, 'queryBalanceAndBonus');
-    store[id].policy = 'direct';
+  try { return await wtRequest(account, 'queryBalanceAndBonus'); }
+  catch (e) {
+    if (e.code === 100008 && account.policy !== 'direct') {
+      const result = await wtRequest({...account, policy:'direct'}, 'queryBalanceAndBonus');
+      store[id].policy = account.policy = 'direct';
+      wtSave(store);
+      return result;
+    }
+    if (!e.timeout) throw e;
+    console.log('[WeTalk] 余额查询超时，2 秒后按 Loon 分流重试一次');
+    await wtSleep(2000);
+    const result = await wtRequest({...account, policy:null}, 'queryBalanceAndBonus');
+    delete account.policy;
+    delete store[id].policy;
     wtSave(store);
     return result;
   }
-  store[id].policy = account.policy;
-  wtSave(store);
-  return result;
 }
 async function wtExecute(id, account, store) {
   const label = account.label || id;
   const messages = [];
   const before = await wtBalance(id, account, store);
-  messages.push(`出口：${account.policy === 'direct' ? '直连' : '代理'}`);
+  messages.push(`出口：${account.policy === 'direct' ? '直连' : 'Loon 分流'}`);
   messages.push(`余额：${before.balance} Coins`);
   if (before.isallowcheckin) {
     try {
@@ -231,9 +238,11 @@ async function wtExecute(id, account, store) {
     try { await wtRequest(account, 'setInviter', { inviteCode: code }); messages.push('邀请码：回填成功'); }
     catch (e) { messages.push(`邀请码：${wtError(e)}`); }
   }
-  const after = await wtRequest(account, 'queryBalanceAndBonus');
+  try {
+  const after = await wtBalance(id, account, store);
   const delta = Number(after.balance) - Number(before.balance);
   messages.push(`最新余额：${after.balance} Coins（${delta >= 0 ? '+' : ''}${delta.toFixed(4)}）`);
+  } catch (e) { messages.push(`最新余额查询失败：${wtError(e)}`); }
   return `${label}\n${messages.join('\n')}`;
 }
 async function wtTask() {
@@ -244,7 +253,7 @@ async function wtTask() {
   for (let i = 0; i < ids.length; i++) {
     const account = store[ids[i]];
     try { output.push(await wtExecute(ids[i], account, store)); }
-    catch (e) { output.push(`${account.label || ids[i]}\n失败：${wtError(e)}\n请冷启动 App 并重新进入「我的」页更新 CK`); }
+    catch (e) { output.push(`${account.label || ids[i]}\n失败：${wtError(e)}\n${e.timeout ? '请检查 api.wetalkapp.com 的分流或切换节点后重试' : '如提示登录失效，请进入「我的」页更新 CK'}`); }
     if (i + 1 < ids.length) await wtSleep(3000);
   }
   wtNotify(`执行完成（${ids.length} 个账号）`, output.join('\n——————\n'));
