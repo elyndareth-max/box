@@ -54,10 +54,6 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
 
 ## 插件说明
 
-### WeTalk / PingMe 共享分流
-
-[策略组与规则片段](Loon/WeTalk-PingMe.conf)：将 PROXY 替换为已有代理组名，分别合并到 Loon 同名区段，规则放在拒绝和兜底规则之前。WeTalk 选择「跟随分流」，PingMe 默认跟随规则。未添加片段时沿用原分流。
-
 ### WeTalk
 - 自动从余额、个人资料、邀请码等接口获取/更新 CK
 - 获取并保存邀请码

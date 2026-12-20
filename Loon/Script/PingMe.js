@@ -148,6 +148,7 @@ function pmRequest(account, path, extra) {
   const p = pmSigned(account, extra);
   const query = Object.keys(p).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(p[k])}`).join('&');
   const options = { url: PM_HOST + path + '?' + query, headers: pmHeaders(account), timeout: 20 };
+  if (account.policy) options.node = account.policy === 'direct' ? 'DIRECT' : account.policy;
   return new Promise((resolve, reject) => $httpClient.get(options, (err, response, body) => {
     if (err) return reject(new Error(pmError(err)));
     resolve({ statusCode: response && (response.status || response.statusCode), body: body || '' });
@@ -177,11 +178,29 @@ function pmAmount(result, fallback) {
   return fallback;
 }
 
+async function pmBalance(id, account, store) {
+  if (account.policy) return pmRequest(account, 'queryBalanceAndBonus');
+  let result;
+  try {
+    result = await pmRequest(account, 'queryBalanceAndBonus');
+    account.policy = '𝑷𝒓𝒐𝒙𝒚';
+  } catch (e) {
+    if (e.code !== 100008) throw e;
+    account.policy = 'direct';
+    const result = await pmRequest(account, 'queryBalanceAndBonus');
+    store[id].policy = 'direct';
+    pmSave(store);
+    return result;
+  }
+  store[id].policy = account.policy;
+  pmSave(store);
+  return result;
+}
 async function pmExecute(id, account, store) {
   const label = account.label || id;
   const messages = [];
-  const before = await pmRequest(account, 'queryBalanceAndBonus');
-  messages.push('任务分流：跟随 Loon 规则');
+  const before = await pmBalance(id, account, store);
+  messages.push(`出口：${account.policy === 'direct' ? '直连' : '代理'}`);
   messages.push(`余额：${before.balance} Coins`);
   if (before.isallowcheckin) {
     try {
