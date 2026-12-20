@@ -1,18 +1,88 @@
-//2026/12/17  15:55
+//2026/04/21
 /*
-@Name：WeTalk 每日签到与视频奖励
+@Name：WeTalk 自动化签到+视频奖励
 @Author：TG@ZenMoFiShi
-[rewrite_local]
-^https:\/\/api\.wetalkapp\.com\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wetalk.js
-^https:\/\/api\.wetalkapp\.com\/app\/getInviteCode url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wetalk.js
 
-[task_local]
-55 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wetalk.js, tag=WeTalk签到与5次视频, require-devices=18784FD7C73A, enabled=true
+[Script]
+http-request ^https:\/\/api\.wetalkapp\.com\/app\/
+script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/WeTalk.js, requires-body=true, timeout=10, tag=WeTalk获取Cookie 
+
+[Cron]
+cron "30 8,20 * * *" script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/PingMe_Loon.js, timeout=60, tag=WwTalk签到
 
 [MITM]
 hostname = api.wetalkapp.com
-
 */
+
+function kvGet(key) {
+  try {
+    if (typeof $prefs !== 'undefined' && $prefs.valueForKey)
+      return $prefs.valueForKey(key) || '';
+    if (typeof $persistentStore !== 'undefined' && $persistentStore.read)
+      return $persistentStore.read(key) || '';
+  } catch {}
+  return '';
+}
+function kvSet(key, val) {
+  try {
+    if (typeof $prefs !== 'undefined' && $prefs.setValueForKey)
+      return $prefs.setValueForKey(val, key);
+    if (typeof $persistentStore !== 'undefined' && $persistentStore.write)
+      return $persistentStore.write(val, key);
+  } catch {}
+  return false;
+}
+function sendNotify(title, subtitle, body) {
+  try {
+    if (typeof $notify !== 'undefined')
+      return $notify(title, subtitle, body);
+    if (typeof $notification !== 'undefined' && $notification.post)
+      return $notification.post(title, subtitle, body);
+  } catch {}
+}
+function fetchRemote(options) {
+  return new Promise((resolve, reject) => {
+    const method = (options.method || 'GET').toUpperCase();
+    if (typeof $httpClient !== 'undefined') {
+      const fn = method === 'POST' ? $httpClient.post : $httpClient.get;
+      fn(options, (error, response, body) => {
+        if (error) return reject(error);
+        resolve({ response, body });
+      });
+    } else if (typeof $task !== 'undefined') {
+      if (method === 'POST') options.method = 'POST';
+      $task.fetch(options).then(
+        resp => resolve({ response: resp, body: resp.body }),
+        err  => reject((err && err.error) || err)
+      );
+    } else {
+      reject('Unsupported environment');
+    }
+  });
+}
+function safeJson(s) {
+  try { return JSON.parse(s); } catch { return null; }
+}
+
+/**
+ * 怎么肥事儿
+ **/
+const scriptName = 'WeTalk';
+const storeKey = 'wetalk_accounts_v1';
+const SECRET = '0fOiukQq7jXZV2GRi9LGlO';
+const API_HOST = 'api.wetalkapp.com';
+const MAX_VIDEO = 5;
+const VIDEO_DELAY = 8000;
+const ACCOUNT_GAP = 3500;
+
+const D = {
+  ios:    '17.5.1 17.6.1 17.4.1 17.2.1 16.7.8 17.6 17.3.1 18.0.1 17.1.2 16.6.1'.split(' '),
+  scale:  '2.00 3.00 3.00 2.00 3.00'.split(' '),
+  model:  'iPhone14,3 iPhone13,3 iPhone15,3 iPhone16,1 iPhone14,7 iPhone13,2 iPhone15,2 iPhone12,1'.split(' '),
+  cfn:    '1410.0.3 1494.0.7 1568.100.1 1209.1 1474.0.4 1568.200.2'.split(' '),
+  darwin: '22.6.0 23.5.0 23.6.0 24.0.0 22.4.0'.split(' '),
+};
+
 function MD5(string) {
   function RotateLeft(lValue, iShiftBits) { return (lValue << iShiftBits) | (lValue >>> (32 - iShiftBits)); }
   function AddUnsigned(lX, lY) {
@@ -86,197 +156,230 @@ function MD5(string) {
   return (WordToHex(a) + WordToHex(b) + WordToHex(c) + WordToHex(d)).toLowerCase();
 }
 
-
-const WT_NAME = 'WeTalk';
-const WT_STORE = 'wetalk_qx_accounts_v3';
-const WT_INVITER = 'wetalk_qx_inviter';
-const WT_SECRET = '0fOiukQq7jXZV2GRi9LGlO';
-const WT_HOST = 'https://api.wetalkapp.com/app/';
-const WT_VIDEO_COUNT = 5;
-const WT_VIDEO_GAP = 30000;
-const wtIsRequest = typeof $request !== 'undefined' && !!$request;
-const wtIsResponse = typeof $response !== 'undefined' && !!$response;
-
-function wtDecode(value) {
-  try { return decodeURIComponent(String(value || '')); } catch (_) { return String(value || ''); }
+function getUTCSignDate() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${now.getUTCFullYear()}-${pad(now.getUTCMonth()+1)}-${pad(now.getUTCDate())} ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
 }
-function wtParse(text) {
-  const result = {};
-  String(text || '').split('&').forEach(pair => {
+
+function normalizeHeaderNameMap(headers) {
+  const out = {};
+  Object.keys(headers || {}).forEach(k => out[k] = headers[k]);
+  return out;
+}
+
+function parseRawQuery(url) {
+  const query = (url.split('?')[1] || '').split('#')[0];
+  const rawMap = {};
+  query.split('&').forEach(pair => {
     if (!pair) return;
-    const i = pair.indexOf('=');
-    if (i > 0) result[pair.slice(0, i)] = pair.slice(i + 1);
+    const idx = pair.indexOf('=');
+    if (idx < 0) return;
+    const k = pair.slice(0, idx);
+    const v = pair.slice(idx + 1);
+    rawMap[k] = v;
   });
-  return result;
-}
-function wtCapture(request) {
-  const url = String(request.url || '');
-  if (url.indexOf('?') >= 0) return wtParse(url.split('?')[1].split('#')[0]);
-  return wtParse(request.body || '');
-}
-function wtSignDate() {
-  const d = new Date();
-  const z = n => String(n).padStart(2, '0');
-  return `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}`;
-}
-function wtSigned(account, extra) {
-  const p = {};
-  Object.keys(account.raw).forEach(k => {
-    if (k !== 'sign' && k !== 'signDate') p[k] = wtDecode(account.raw[k]);
-  });
-  Object.keys(extra || {}).forEach(k => { p[k] = extra[k]; });
-  p.signDate = wtSignDate();
-  const plain = Object.keys(p).sort().map(k => `${k}=${p[k]}`).join('&');
-  p.sign = MD5(plain + WT_SECRET);
-  return p;
-}
-function wtHeaders(account) {
-  const h = {};
-  Object.keys(account.headers || {}).forEach(k => {
-    const lower = k.toLowerCase();
-    if (['content-length', 'host', ':authority', ':method', ':path', ':scheme', 'cookie'].indexOf(lower) < 0) h[k] = account.headers[k];
-  });
-  h.Host = 'api.wetalkapp.com';
-  h.Accept = 'application/json';
-  if (!h['User-Agent'] && !h['user-agent']) h['User-Agent'] = account.ua || 'WeTalk/1.9.4 Alamofire/5.11.2';
-  return h;
-}
-function wtError(err) {
-  return (err && (err.error || err.message)) || String(err || '未知错误');
-}
-function wtRequest(account, path, extra) {
-  const p = wtSigned(account, extra);
-  const query = Object.keys(p).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(p[k])}`).join('&');
-  const options = { url: WT_HOST + path + '?' + query, headers: wtHeaders(account), timeout: 20 };
-  if (account.policy) options.node = account.policy === 'direct' ? 'DIRECT' : account.policy;
-  return new Promise((resolve, reject) => $httpClient.get(options, (err, response, body) => {
-    if (err) return reject(new Error(wtError(err)));
-    resolve({ statusCode: response && (response.status || response.statusCode), body: body || '' });
-  })).then(resp => {
-    let obj;
-    try { obj = JSON.parse(resp.body || '{}'); } catch (_) { throw new Error(`HTTP ${resp.statusCode}，响应不是 JSON`); }
-    if (resp.statusCode !== 200) throw new Error(`HTTP ${resp.statusCode}`);
-    if (obj.retcode !== undefined && obj.retcode !== 0) {
-      const error = new Error(obj.retmsg || '业务请求失败');
-      error.code = obj.retcode;
-      throw error;
-    }
-    return obj.result !== undefined ? obj.result : obj;
-  });
-}
-function wtLoad() {
-  try { return JSON.parse($persistentStore.read(WT_STORE) || '{}'); } catch (_) { return {}; }
-}
-function wtSave(store) { $persistentStore.write(JSON.stringify(store), WT_STORE); }
-function wtSleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-function wtNotify(title, body) { $notification.post(WT_NAME, title, body || ''); }
-function wtAccountId(raw) { return MD5((raw.callpin || '') + '|' + (raw.uniquedeviceid || '')).slice(0, 12); }
-function wtAmount(result, fallback) {
-  if (result.bonus !== undefined) return result.bonus;
-  if (result.checkinbonus !== undefined) return result.checkinbonus;
-  if (result.videobonus !== undefined) return result.videobonus;
-  return fallback;
+  return rawMap;
 }
 
-async function wtBalance(id, account, store) {
-  if (account.policy) return wtRequest(account, 'queryBalanceAndBonus');
-  let result;
+function fingerprintOf(paramsRaw) {
+  const drop = { sign:1, signDate:1, timestamp:1, ts:1, nonce:1, random:1, reqTime:1, reqId:1, requestId:1 };
+  const base = Object.keys(paramsRaw || {}).filter(k => !drop[k]).sort().map(k => `${k}=${paramsRaw[k]}`).join('&');
+  return MD5(base).slice(0, 12);
+}
+
+function loadStore() {
+  const raw = kvGet(storeKey);
+  if (!raw) return { version: 1, accounts: {}, order: [] };
   try {
-    result = await wtRequest(account, 'queryBalanceAndBonus');
-    account.policy = '𝑷𝒓𝒐𝒙𝒚';
+    const obj = JSON.parse(raw);
+    if (!obj.accounts) obj.accounts = {};
+    if (!Array.isArray(obj.order)) obj.order = Object.keys(obj.accounts);
+    return obj;
   } catch (e) {
-    if (e.code !== 100008) throw e;
-    account.policy = 'direct';
-    const result = await wtRequest(account, 'queryBalanceAndBonus');
-    store[id].policy = 'direct';
-    wtSave(store);
-    return result;
+    return { version: 1, accounts: {}, order: [] };
   }
-  store[id].policy = account.policy;
-  wtSave(store);
-  return result;
 }
-async function wtExecute(id, account, store) {
-  const label = account.label || id;
-  const messages = [];
-  const before = await wtBalance(id, account, store);
-  messages.push(`出口：${account.policy === 'direct' ? '直连' : '代理'}`);
-  messages.push(`余额：${before.balance} Coins`);
-  if (before.isallowcheckin) {
-    try {
-      const result = await wtRequest(account, 'checkIn');
-      messages.push(`签到：成功，+${wtAmount(result, before.checkinbonus)} Coins`);
-    } catch (e) { messages.push(`签到：${wtError(e)}`); }
-  } else messages.push(`签到：${before.notallowcheckinreason || '今日已完成'}`);
-  let videoOK = 0;
-  let videoCoins = 0;
-  if (before.isallowvideobonus === false) {
-    messages.push(`视频：${before.notallowvideobonusreason || '当前不可领取，跳过无效请求'}`);
-  } else for (let i = 1; i <= WT_VIDEO_COUNT; i++) {
-    try {
-      const result = await wtRequest(account, 'videoBonus');
-      const amount = Number(wtAmount(result, before.videobonus)) || 0;
-      videoOK++;
-      videoCoins += amount;
-      messages.push(`视频 ${i}/5：+${amount} Coins`);
-    } catch (e) {
-      messages.push(`视频 ${i}/5：${wtError(e)}`);
-      break;
+
+function saveStore(store) {
+  kvSet(storeKey, JSON.stringify(store));
+}
+
+function buildUA(baseUA, seed) {
+  const pick = (k, off) => D[k][(seed + off) % D[k].length];
+  const iosVer = pick('ios', 0), scale = pick('scale', 1), model = pick('model', 2), cfn = pick('cfn', 3), darwin = pick('darwin', 4);
+  if (baseUA && typeof baseUA === 'string') {
+    let ua = baseUA;
+    let changed = false;
+    if (/iOS \d+(\.\d+){0,2}/.test(ua)) { ua = ua.replace(/iOS \d+(\.\d+){0,2}/, `iOS ${iosVer}`); changed = true; }
+    if (/Scale\/\d+(\.\d+)?/.test(ua)) { ua = ua.replace(/Scale\/\d+(\.\d+)?/, `Scale/${scale}`); changed = true; }
+    if (/iPhone\d+,\d+/.test(ua)) { ua = ua.replace(/iPhone\d+,\d+/, model); changed = true; }
+    if (/CFNetwork\/[\d.]+/.test(ua)) { ua = ua.replace(/CFNetwork\/[\d.]+/, `CFNetwork/${cfn}`); changed = true; }
+    if (/Darwin\/[\d.]+/.test(ua)) { ua = ua.replace(/Darwin\/[\d.]+/, `Darwin/${darwin}`); changed = true; }
+    if (changed) return ua;
+  }
+  return `WeTalk/30.6.0 (com.innovationworks.wetalk; build:28; iOS ${iosVer}) Alamofire/5.4.3`;
+}
+
+function buildSignedParamsRaw(capture) {
+  const params = {};
+  Object.keys(capture.paramsRaw || {}).forEach(k => {
+    if (k !== 'sign' && k !== 'signDate') params[k] = capture.paramsRaw[k];
+  });
+  params.signDate = getUTCSignDate();
+  const signBase = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join('&');
+  params.sign = MD5(signBase + SECRET);
+  return params;
+}
+
+function buildUrl(path, capture) {
+  const params = buildSignedParamsRaw(capture);
+  const qs = Object.keys(params).map(k => `${k}=${encodeURIComponent(params[k])}`).join('&');
+  return `https://${API_HOST}/app/${path}?${qs}`;
+}
+
+function cloneHeaders(headers) {
+  const out = {};
+  Object.keys(headers || {}).forEach(k => out[k] = headers[k]);
+  return out;
+}
+
+function buildHeaders(capture, ua) {
+  const headers = cloneHeaders(capture.headers || {});
+  delete headers['Content-Length']; delete headers['content-length'];
+  delete headers[':authority']; delete headers[':method']; delete headers[':path']; delete headers[':scheme'];
+  headers['Host'] = API_HOST;
+  headers['Accept'] = headers['Accept'] || 'application/json';
+  Object.keys(headers).forEach(k => { if (k.toLowerCase() === 'user-agent') delete headers[k]; });
+  headers['User-Agent'] = ua;
+  return headers;
+}
+
+function notify(title, body) {
+  sendNotify(scriptName, title, body);
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function runAccount(acc, index, total) {
+  const tag = `[账号${index+1}/${total} ${acc.alias || acc.id}]`;
+  const ua = buildUA(acc.baseUA, acc.uaSeed);
+  const headers = buildHeaders(acc.capture, ua);
+  const msgs = [tag];
+
+  function fetchApi(path) {
+    return fetchRemote({ url: buildUrl(path, acc.capture), method: 'GET', headers });
+  }
+
+  function doVideoLoop(count) {
+    let i = 0;
+    function next() {
+      if (i >= count) return Promise.resolve();
+      return new Promise(resolve => {
+        setTimeout(() => {
+          i++;
+          fetchApi('videoBonus').then(res => {
+            try {
+              const d = JSON.parse(res.body);
+              if (d.retcode === 0) {
+                msgs.push(`🎬 视频${i}：+${d.result?.bonus || '?'} Coins`);
+                resolve(next());
+              } else {
+                msgs.push(`⏸ 视频${i}：${d.retmsg}`);
+                resolve();
+              }
+            } catch (e) {
+              msgs.push(`❌ 视频${i}：解析失败`);
+              resolve();
+            }
+          }).catch(err => {
+            msgs.push(`❌ 视频${i}：${err.error || '请求失败'}`);
+            resolve();
+          });
+        }, i === 0 ? 1500 : VIDEO_DELAY);
+      });
     }
-    if (i < WT_VIDEO_COUNT) await wtSleep(WT_VIDEO_GAP);
+    return next();
   }
-  messages.push(`视频合计：成功 ${videoOK}/5，+${videoCoins.toFixed(4)} Coins`);
-  const code = $persistentStore.read(WT_INVITER) || '';
-  if (before.canSetInviter && code) {
-    try { await wtRequest(account, 'setInviter', { inviteCode: code }); messages.push('邀请码：回填成功'); }
-    catch (e) { messages.push(`邀请码：${wtError(e)}`); }
-  }
-  const after = await wtRequest(account, 'queryBalanceAndBonus');
-  const delta = Number(after.balance) - Number(before.balance);
-  messages.push(`最新余额：${after.balance} Coins（${delta >= 0 ? '+' : ''}${delta.toFixed(4)}）`);
-  return `${label}\n${messages.join('\n')}`;
+
+  return fetchApi('queryBalanceAndBonus').then(res => {
+    try {
+      const d = JSON.parse(res.body);
+      if (d.retcode === 0) msgs.push(`💰 余额：${d.result.balance} Coins`);
+      else msgs.push(`⚠️ 查询：${d.retmsg}`);
+    } catch (e) { msgs.push('❌ 查询：解析失败'); }
+    return fetchApi('checkIn');
+  }).then(res => {
+    try {
+      const d = JSON.parse(res.body);
+      if (d.retcode === 0) msgs.push(`✅ 签到：${(d.result?.bonusHint || d.retmsg || '').replace(/\n/g, ' ')}`);
+      else msgs.push(`⚠️ 签到：${d.retmsg}`);
+    } catch (e) { msgs.push('❌ 签到：解析失败'); }
+    return doVideoLoop(MAX_VIDEO);
+  }).then(() => fetchApi('queryBalanceAndBonus')).then(res => {
+    try {
+      const d = JSON.parse(res.body);
+      if (d.retcode === 0) msgs.push(`💰 最新余额：${d.result.balance} Coins`);
+    } catch (e) {}
+    return msgs.join('\n');
+  }).catch(err => {
+    msgs.push(`❌ 异常：${err.error || String(err)}`);
+    return msgs.join('\n');
+  });
 }
-async function wtTask() {
-  const store = wtLoad();
-  const ids = Object.keys(store);
-  if (!ids.length) { wtNotify('需要重新获取 CK', '打开「我的」页，等待余额加载完成'); return; }
-  const output = [];
-  for (let i = 0; i < ids.length; i++) {
-    const account = store[ids[i]];
-    try { output.push(await wtExecute(ids[i], account, store)); }
-    catch (e) { output.push(`${account.label || ids[i]}\n失败：${wtError(e)}\n请冷启动 App 并重新进入「我的」页更新 CK`); }
-    if (i + 1 < ids.length) await wtSleep(3000);
-  }
-  wtNotify(`执行完成（${ids.length} 个账号）`, output.join('\n——————\n'));
-}
-if (wtIsResponse) {
-  try {
-    const obj = JSON.parse($response.body || '{}');
-    const code = obj && obj.result && obj.result.inviteCode;
-    if (code && $persistentStore.read(WT_INVITER) !== code) {
-      $persistentStore.write(code, WT_INVITER);
-      wtNotify('邀请码已保存', '允许绑定邀请人的账号会在任务中自动回填');
-    }
-  } catch (e) { console.log(`[WeTalk] 邀请码解析失败：${wtError(e)}`); }
-  $done({});
-} else if (wtIsRequest) {
-  try {
-    const raw = wtCapture($request);
-    if (!raw.callpin || !raw.uniquedeviceid || !raw.email) throw new Error('缺少账号、设备或邮箱参数');
-    const headers = {};
-    let ua = '';
-    Object.keys($request.headers || {}).forEach(k => {
-      headers[k] = $request.headers[k];
-      if (k.toLowerCase() === 'user-agent') ua = $request.headers[k];
-    });
-    const store = wtLoad();
-    const id = wtAccountId(raw);
-    const isNew = !store[id];
-    store[id] = { raw, headers, ua, label: wtDecode(raw.email), updatedAt: Date.now() };
-    wtSave(store);
-    wtNotify(isNew ? '新版 CK 已获取' : '新版 CK 已更新', `${store[id].label}\n账号数：${Object.keys(store).length}\n原始请求头：已保存`);
-  } catch (e) { wtNotify('CK 获取失败', wtError(e)); }
+
+if (typeof $request !== 'undefined' && $request) {
+  const paramsRaw = parseRawQuery($request.url);
+  const headersMap = normalizeHeaderNameMap($request.headers || {});
+  let baseUA = '';
+  Object.keys(headersMap).forEach(k => { if (k.toLowerCase() === 'user-agent') baseUA = headersMap[k]; });
+
+  const store = loadStore();
+  const fp = fingerprintOf(paramsRaw);
+  const now = Date.now();
+  const existed = !!store.accounts[fp];
+  const uaSeed = existed ? store.accounts[fp].uaSeed : store.order.length;
+  const alias = existed ? store.accounts[fp].alias : `账号${store.order.length + 1}`;
+
+  store.accounts[fp] = {
+    id: fp,
+    alias,
+    uaSeed,
+    baseUA,
+    capture: { url: $request.url, paramsRaw, headers: headersMap },
+    createdAt: existed ? store.accounts[fp].createdAt : now,
+    updatedAt: now
+  };
+  if (!existed) store.order.push(fp);
+  saveStore(store);
+
+  const total = store.order.length;
+  notify(existed ? '🔄 账号参数已更新' : '✅ 新账号已入库', `${alias}（id:${fp}）\n当前账号总数：${total}`);
+  console.log(`【${scriptName}】${existed ? 'update' : 'add'} account ${fp}\n${JSON.stringify(store.accounts[fp], null, 2)}`);
   $done({});
 } else {
-  wtTask().catch(e => wtNotify('任务异常', wtError(e))).then(() => $done(), () => $done());
+  const store = loadStore();
+  const ids = store.order.filter(id => store.accounts[id]);
+  if (!ids.length) {
+    notify('⚠️ 未抓到任何账号', '请先打开 WeTalk 触发抓包');
+    $done();
+  } else {
+    const total = ids.length;
+    const results = [];
+    let chain = Promise.resolve();
+    ids.forEach((id, idx) => {
+      chain = chain.then(() => runAccount(store.accounts[id], idx, total))
+        .then(text => { results.push(text); })
+        .then(() => idx < ids.length - 1 ? sleep(ACCOUNT_GAP) : null);
+    });
+    chain.then(() => {
+      notify(`🎉 全部完成 (${total}个账号)`, results.join('\n———\n'));
+      $done();
+    }).catch(err => {
+      notify('❌ 任务异常', results.join('\n———\n') + '\n' + (err.error || String(err)));
+      $done();
+    });
+  }
 }

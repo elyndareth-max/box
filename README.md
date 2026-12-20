@@ -16,16 +16,14 @@
 
 | 名称 | 类型 | 功能简介 | 直链 |
 |---|---|---|---|
-| WeTalk | LPX | 自动获取 Cookie、每日签到及 5 次视频奖励 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/WeTalk.lpx` |
-| PingMe | LPX | 自动获取 CK、每日签到及 5 次视频奖励 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/PingMe.lpx` |
+| WeTalk | LPX | 获取 Cookie 与自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/WeTalk.lpx` |
+| PingMe | LPX | 获取 Token 与每日签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/PingMe.lpx` |
 | Reddit 去广告 | LPX | 过滤推广、关闭 NSFW、自动翻译 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/reddit-clean.lpx` |
 | 酷狗音乐VIP | LPX | 解锁会员及歌曲，去广告 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/kugouvip.lpx` |
 | iios签到 | LPX | 获取请求头并按设定 Cron 自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/iios_checkin.lpx` |
 | 蜜语+Lovekey | LPX | 蜜语与 Lovekey 键盘合并插件 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mxy-lovekey.lpx` |
 | 喜马拉雅会员增强 | LPX | 解锁会员、大师课、音质/音效、下载与播放器皮肤，并净化部分广告 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ximalaya.lpx` |
 | 菜谱大全会员增强 | LPX | 香哈菜谱 / 菜谱大全 / 烘焙小屋会员解锁与内容增强 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/caipu.lpx` |
-| 拼多多打卡 | LPX | 自动获取登录凭证并每日打卡 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx` |
-| 一点万象签到 | LPX | 每日 00:01 自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx` |
 
 ### 插件直链汇总
 
@@ -38,8 +36,6 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/iios_checkin.
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mxy-lovekey.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ximalaya.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/caipu.lpx
-https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx
-https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
 ```
 
 ---
@@ -55,16 +51,16 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
 ## 插件说明
 
 ### WeTalk
-- 自动从余额、个人资料、邀请码等接口获取/更新 CK
-- 获取并保存邀请码
-- 每天 08:55 执行签到和最多 5 次视频奖励
-- 使用 Loon 持久化存储保存账号信息
+- 获取 Cookie
+- 默认每 4 小时第 5 分钟执行一次签到任务
+- 按设定 Cron 自动执行签到
+- 支持在插件参数中控制 Cookie 获取与定时任务开关
 
 ### PingMe
-- 自动从余额、个人资料、邀请码等接口获取/更新 CK
-- 获取并保存邀请码
-- 每天 08:25 执行签到和最多 5 次视频奖励
-- 使用 Loon 持久化存储保存账号信息
+- 获取 Token
+- 默认每 4 小时第 10 分钟执行一次签到任务
+- 按设定 Cron 自动执行签到
+- 支持在插件参数中控制 Token 获取与定时任务开关
 
 ### Reddit 去广告
 - 过滤 GraphQL 返回中的推广内容
@@ -96,11 +92,6 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
 - 适配香哈菜谱、菜谱大全、烘焙小屋相关会员接口
 - 解锁会员状态与部分付费内容展示
 - 已改为仓库自托管脚本与插件
-
-### 拼多多打卡
-- 打开拼多多会员打卡页自动捕获登录凭证
-- 每天 08:18 自动执行打卡
-- 登录状态保存在 Loon 持久化存储中
 
 ---
 
