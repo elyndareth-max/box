@@ -26,6 +26,7 @@
 | 菜谱大全会员增强 | LPX | 香哈菜谱 / 菜谱大全 / 烘焙小屋会员解锁与内容增强 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/caipu.lpx` |
 | 拼多多打卡 | LPX | 每日打卡与消费券点亮 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx` |
 | 一点万象签到 | LPX | 每日 00:01 自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx` |
+| 悦马星空签到 | LPX | 每日 08:30 签到及积分查询 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ymxk.lpx` |
 
 ### 插件直链汇总
 
@@ -40,6 +41,7 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ximalaya.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/caipu.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
+https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ymxk.lpx
 ```
 
 ---
