@@ -24,7 +24,7 @@
 | 蜜语+Lovekey | LPX | 蜜语与 Lovekey 键盘合并插件 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mxy-lovekey.lpx` |
 | 喜马拉雅会员增强 | LPX | 解锁会员、大师课、音质/音效、下载与播放器皮肤，并净化部分广告 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ximalaya.lpx` |
 | 菜谱大全会员增强 | LPX | 香哈菜谱 / 菜谱大全 / 烘焙小屋会员解锁与内容增强 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/caipu.lpx` |
-| 拼多多打卡 | LPX | 自动获取登录凭证并每日打卡 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx` |
+| 拼多多打卡 | LPX | 每日打卡与消费券点亮 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx` |
 | 一点万象签到 | LPX | 每日 00:01 自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx` |
 
 ### 插件直链汇总
@@ -99,7 +99,8 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
 
 ### 拼多多打卡
 - 打开拼多多会员打卡页自动捕获登录凭证
-- 每天 08:18 自动执行打卡
+- 进入百亿补贴 → 消费券页一次，保存入口参数
+- 每天 08:18 自动打卡并尝试点亮消费券（v1.1.2）
 - 登录状态保存在 Loon 持久化存储中
 
 ---
