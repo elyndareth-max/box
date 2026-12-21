@@ -1,0 +1,16 @@
+#!name=美的服务签到
+#!desc=v1.0.1 登录微信美的服务小程序并进入签到页，自动保存登录态，每日 09:10 签到，失效时尝试刷新。
+#!author=TG@ZenMoFiShi, Minis
+#!date=2026-12-21 16:56:51
+#!homepage=https://github.com/ZenmoFeiShi/Qx
+#!openUrl=https://github.com/elyndareth-max/box/blob/main/Loon/LPX/midea.lpx
+#!tag=签到
+
+[Script]
+http-response ^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/midea.js?v=1.0.1, requires-body=true, timeout=10, tag=美的服务登录响应
+http-request ^https:\/\/mcsp\.midea\.com\/api\/ script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/midea.js?v=1.0.1, requires-body=false, timeout=10, tag=美的服务获取 CK
+http-request ^https:\/\/mcsp-api\.midea\.com\/api\/ script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/midea.js?v=1.0.1, requires-body=false, timeout=10, tag=美的服务 API 获取 CK
+cron "10 9 * * *" script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/midea.js?v=1.0.1, timeout=240, tag=美的服务签到
+
+[MITM]
+hostname = mcsp.midea.com, mcsp-api.midea.com
