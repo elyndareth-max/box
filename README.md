@@ -63,10 +63,11 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/wxnwhchd.lpx
 ## 插件说明
 
 ### WeTalk
-- 获取 Cookie
-- 默认每 4 小时第 5 分钟执行一次签到任务
-- 按设定 Cron 自动执行签到
-- 支持在插件参数中控制 Cookie 获取与定时任务开关
+- 上游版本 v1.0.1，自动获取 Cookie 并每日签到
+- 执行签到及最多 5 次视频奖励
+- 默认每 4 小时第 5 分钟执行一次（可在插件参数中调整）
+- 使用 Loon 原生 `PROXY` 代理指向；请求超时设为 30,000 毫秒
+- 更新后请重新打开「我的」页获取新版 CK
 
 ### PingMe
 - 获取 Token
