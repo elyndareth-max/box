@@ -1,4 +1,4 @@
-// 美的服务签到 v1.0.1 TG@ZenMoFiShi - Loon
+// 美的服务签到 v1.0.2 TG@ZenMoFiShi - Loon
 const MD_NAME = "美的服务签到";
 const MD_STATE_KEY = "midea_service_qx_v1";
 const MD_APIKEY = "b6db9d5cf2d449538d3a0dd5d77b2e35";
@@ -213,7 +213,7 @@ function mdParseInit(json) {
     return {
         hasData: arr.length > 0,
         isLoad: item.isLoad !== false && arr.length > 0,
-        signed: status !== "0",
+        signed: status === "3",
         status: status,
         total: total,
         days: days,
@@ -301,7 +301,7 @@ async function mdTask() {
     }
 
     const before = mdParseInit(initRes.json);
-    mdLog("状态：isLoad=" + before.isLoad + "，今日 signStatus=" + before.status + "，积分=" + before.total + "，已签到=" + before.signed);
+    mdLog("状态：isLoad=" + before.isLoad + "，今日 signStatus=" + before.status + (before.signed ? "（已签到）" : "（未签到）") + "，积分=" + before.total + "，已签到=" + before.days + " 天");
     if (before.signed) {
         mdNotify("今日已签到", mdSummary(before) || "明日可继续签到");
         st.lastRunDate = day;
@@ -352,14 +352,22 @@ async function mdTask() {
     }
 
     const reward = sd.dailyRewardInfo && typeof sd.dailyRewardInfo === "object" ? sd.dailyRewardInfo : {};
-    const rewardName = String(reward.name || reward.prizeName || (reward.points ? reward.points + "积分" : "")).trim();
+    const rewardTitle = String(reward.name || reward.prizeName || "").trim();
+    const rewardPoints = reward.points !== undefined && reward.points !== null ? String(reward.points).trim() : "";
+    let rewardName = rewardTitle;
+    if (rewardPoints && rewardName.indexOf(rewardPoints) < 0) rewardName = rewardName ? rewardName + "（+" + rewardPoints + "积分）" : "+" + rewardPoints + "积分";
     let after = null;
-    try {
-        await mdSleep(600);
-        const recheck = await mdPost(MD_INIT_URL, mdInitPayload(st), st);
-        if (recheck.json && mdCode(recheck.json) === "000000") after = mdParseInit(recheck.json);
-    } catch (e) {
-        mdLog("复查失败：" + mdError(e));
+    for (let i = 0; i < 3; i++) {
+        try {
+            await mdSleep(i === 0 ? 800 : 700);
+            const recheck = await mdPost(MD_INIT_URL, mdInitPayload(st), st);
+            if (recheck.json && mdCode(recheck.json) === "000000") {
+                after = mdParseInit(recheck.json);
+                if (after && after.signed) break;
+            }
+        } catch (e) {
+            mdLog("复查失败：" + mdError(e));
+        }
     }
 
     const lines = [];
