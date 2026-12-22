@@ -449,17 +449,6 @@ async function wxnApi(state, profile, routePath, params, opts) {
     }
 }
 
-function wxnNodeForTask() {
-    const arg = typeof $argument === 'string' ? $argument : '';
-    if (!arg) return '';
-    const m = /^mode=([^&]*)&node=(.*)$/.exec(arg);
-    if (!m) throw new Error('请更新插件并检查签到主机分流参数');
-    if (m[1] === '跟随分流') return '';
-    if (m[1] === '直连') return 'DIRECT';
-    if (m[1] === '指定代理' && m[2].trim()) return m[2].trim();
-    throw new Error('请填写 Loon 中已有的代理策略组或节点名称');
-}
-
 async function wxnApiOnce(state, profile, routePath, params, opts) {
     opts = opts || {};
     const p = profile || WXN_PROFILES.whchd;
@@ -477,15 +466,12 @@ async function wxnApiOnce(state, profile, routePath, params, opts) {
     for (let i = 0; i < skeys.length; i++) headers[skeys[i]] = signed[skeys[i]];
     if (opts.baseAuth && state.ck) headers["Base-Auth"] = state.ck;
     if (opts.tenant) headers["Tenant-Id"] = "000000";
-    const request = {
+    const resp = await new Promise((resolve, reject) => $httpClient.post({
         url: p.apiBase + routePath.substring(p.routeBase.length),
         timeout: p === WXN_PROFILES.wxnm ? 25 : 15,
         headers: headers,
         body: JSON.stringify({ data: bodyData })
-    };
-    const node = wxnNodeForTask();
-    if (node) request.node = node;
-    const resp = await new Promise((resolve, reject) => $httpClient.post(request, (err, res, body) => {
+    }, (err, res, body) => {
         if (err) return reject(new Error(wxnError(err)));
         resolve({ statusCode: res && (res.status || res.statusCode), body: body || '' });
     }));
@@ -633,7 +619,6 @@ async function wxnTaskProfile(profile) {
 }
 
 async function wxnTaskRun() {
-    console.log('[充换电] ahzhyy-xcx.ahcce.com 任务分流：' + (wxnNodeForTask() || '跟随分流'));
     for (let i = 0; i < WXN_PROFILE_LIST.length; i++) {
         const p = WXN_PROFILE_LIST[i];
         try { await wxnTaskProfile(p); }
