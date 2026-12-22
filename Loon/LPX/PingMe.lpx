@@ -1,21 +1,23 @@
-#!name=PingMe
-#!desc=PingMe 获取 Token 与每日签到插件
-#!author=怎么肥事, Minis
+#!name=PingMe 签到与视频奖励
+#!desc=v1.0.1 自动获取 CK，签到及最多 5 次视频奖励。更新后请进入「我的」页重新获取 CK。支持原生代理指向。
+#!author=TG@ZenMoFiShi, Minis
 #!homepage=https://github.com/elyndareth-max/box
 #!openUrl=https://github.com/elyndareth-max/box/blob/main/Loon/LPX/PingMe.lpx
 #!tag=签到
 #!icon=https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/PingMe.png
-#!system=iOS
-#!loon_version=3.2.4(787)
-#!date=2026-04-21 21:00:00
+#!date=2026-12-22 13:56:36
 
 [Argument]
-arg2 = switch,flag,tag=token
-arg1 = input,"10 */4 * * *",tag=cron
+arg2 = switch, false, true, tag=PingMe 获取 CK
+arg1 = input, "10 */4 * * *", tag=Cron时间
+
+[Rule]
+DOMAIN,api.pingmeapp.net,PROXY
 
 [Script]
-cron {arg1} script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/PingMe.js, timeout=120,tag=PingMe签到任务
-http-request ^https:\/\/api\.pingmeapp\.net\/app\/queryBalanceAndBonus script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/PingMe.js, timeout=300, enable={arg2}, tag=token
+http-request ^https:\/\/api\.pingmeapp\.net\/app\/(queryBalanceAndBonus|getProfile|getInviteCode|queryInviteInfo) script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/PingMe.js?v=1.0.1, requires-body=false, timeout=10, enable={arg2}, tag=PingMe 获取 CK
+http-response ^https:\/\/api\.pingmeapp\.net\/app\/getInviteCode script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/PingMe.js?v=1.0.1, requires-body=true, timeout=10, enable={arg2}, tag=PingMe 邀请码
+cron {arg1} script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/PingMe.js?v=1.0.1, timeout=600, tag=PingMe 签到与视频奖励
 
 [MITM]
 hostname = api.pingmeapp.net

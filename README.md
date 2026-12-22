@@ -70,10 +70,10 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/wxnwhchd.lpx
 - 更新后请重新打开「我的」页获取新版 CK
 
 ### PingMe
-- 获取 Token
-- 默认每 4 小时第 10 分钟执行一次签到任务
-- 按设定 Cron 自动执行签到
-- 支持在插件参数中控制 Token 获取与定时任务开关
+- 上游版本 v1.0.1，签到及最多 5 次视频奖励
+- 默认每 4 小时第 10 分钟执行一次（可在插件参数中调整）
+- 使用 Loon 原生 `PROXY` 代理指向；请求超时设为 30,000 毫秒
+- 更新后请开启获取 CK，再进入「我的」页保存新版凭证
 
 ### Reddit 去广告
 - 过滤 GraphQL 返回中的推广内容
