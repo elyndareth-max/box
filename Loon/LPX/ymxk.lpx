@@ -1,17 +1,17 @@
 #!name=悦马星空签到
 #!desc=打开微信悦马星空小程序「我的」保存登录态，每日 08:30 签到并查询积分。手机号和 OpenID 齐全时尝试刷新登录态。
 #!author=TG@ZenMoFiShi, Minis
-#!date=2026-12-21 16:55:29
+#!date=2026-12-22 12:35:30
 #!homepage=https://github.com/ZenmoFeiShi/Qx
 #!openUrl=https://github.com/elyndareth-max/box/blob/main/Loon/LPX/ymxk.lpx
 #!tag=签到
 
 [Script]
-http-request ^https:\/\/appapi\.changan-mazda\.com\.cn\/ script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0, requires-body=false, timeout=10, tag=悦马星空登录凭证
-http-response ^https:\/\/appapi\.changan-mazda\.com\.cn\/api-auth\/oauth\/mobile\/mobileLogin(?:V2)? script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0, requires-body=true, timeout=10, tag=悦马星空登录响应
-http-response ^https:\/\/appapi\.changan-mazda\.com\.cn\/api-auth\/oauth\/current\/user script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0, requires-body=true, timeout=10, tag=悦马星空用户信息
-http-response ^https:\/\/appapi\.changan-mazda\.com\.cn\/api-user\/user\/usernameForWxV2 script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0, requires-body=true, timeout=10, tag=悦马星空微信信息
-cron "30 8 * * *" script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0, timeout=240, tag=悦马星空签到
+http-request ^https:\/\/appapi\.changan-mazda\.com\.cn\/ script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0b, requires-body=false, timeout=10, tag=悦马星空登录凭证
+http-response ^https:\/\/appapi\.changan-mazda\.com\.cn\/api-auth\/oauth\/mobile\/mobileLogin(?:V2)? script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0b, requires-body=true, timeout=10, tag=悦马星空登录响应
+http-response ^https:\/\/appapi\.changan-mazda\.com\.cn\/api-auth\/oauth\/current\/user script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0b, requires-body=true, timeout=10, tag=悦马星空用户信息
+http-response ^https:\/\/appapi\.changan-mazda\.com\.cn\/api-user\/user\/usernameForWxV2 script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0b, requires-body=true, timeout=10, tag=悦马星空微信信息
+cron "30 8 * * *" script-path=https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/Script/ymxk.js?v=1.0.0b, timeout=240, tag=悦马星空签到
 
 [MITM]
 hostname = appapi.changan-mazda.com.cn

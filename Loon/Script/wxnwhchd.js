@@ -468,7 +468,7 @@ async function wxnApiOnce(state, profile, routePath, params, opts) {
     if (opts.tenant) headers["Tenant-Id"] = "000000";
     const resp = await new Promise((resolve, reject) => $httpClient.post({
         url: p.apiBase + routePath.substring(p.routeBase.length),
-        timeout: p === WXN_PROFILES.wxnm ? 25 : 15,
+        timeout: p === WXN_PROFILES.wxnm ? 25000 : 15000, // Loon HTTPClient timeout is milliseconds
         headers: headers,
         body: JSON.stringify({ data: bodyData })
     }, (err, res, body) => {

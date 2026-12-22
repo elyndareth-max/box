@@ -200,7 +200,7 @@ function t3CaptureResponse(resp) {
 }
 
 function t3Http(method, url, body, headers) {
-    const opt = { url: url, timeout: 20, headers: headers || {} };
+    const opt = { url: url, timeout: 30000, headers: headers || {} }; // Loon HTTPClient timeout is milliseconds
     if (body !== undefined && body !== null && method !== "GET") opt.body = typeof body === "string" ? body : JSON.stringify(body);
     return new Promise((resolve, reject) => {
         $httpClient[method.toLowerCase()](opt, (err, res, data) => {

@@ -174,7 +174,7 @@ function ymxkRequest(st, method, path, body, useAuth) {
     if (useAuth !== false && st.token) headers["Authorization"] = "Bearer " + st.token;
     const opts = {
         url: YMXK_BASE + path,
-        timeout: 20,
+        timeout: 30000, // Loon HTTPClient timeout is milliseconds
         headers: headers
     };
     if (body !== undefined && body !== null) opts.body = JSON.stringify(body);
@@ -184,7 +184,7 @@ function ymxkRequest(st, method, path, body, useAuth) {
             if (settled) return;
             settled = true;
             reject(new Error("请求超时"));
-        }, 20000);
+        }, 35000);
         $httpClient[method.toLowerCase()](opts, (err, res, data) => {
             if (settled) return;
             settled = true;
