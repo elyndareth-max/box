@@ -1,7 +1,7 @@
 #!name=美的服务签到
 #!desc=v1.0.2 登录微信美的服务小程序并进入签到页，自动保存登录态，每日 09:10 签到，失效时尝试刷新。支持原生代理指向。
 #!author=TG@ZenMoFiShi, Minis
-#!date=2026-12-22 12:14:22
+#!date=2026-12-22 12:27:51
 #!homepage=https://github.com/ZenmoFeiShi/Qx
 #!openUrl=https://github.com/elyndareth-max/box/blob/main/Loon/LPX/midea.lpx
 #!tag=签到
