@@ -430,6 +430,26 @@ function wxnSignedHeaders(state, profile, routePath, bodyHex, opts) {
 }
 
 async function wxnApi(state, profile, routePath, params, opts) {
+    const run = () => wxnApiOnce(state, profile, routePath, params, opts);
+    if (profile !== WXN_PROFILES.wxnm) return run();
+    const op = routePath.split('/').pop();
+    const retry = op === 'isSignIn' || op === 'userPoints';
+    for (let i = 0; ; i++) {
+        try { return await run(); }
+        catch (e) {
+            if (!/timeout|timed out|超时/i.test(wxnError(e))) throw e;
+            wxnLog(profile, op + ' 请求超时，第 ' + (i + 1) + ' 次');
+            if (!retry || i) {
+                const err = new Error(op + ' 请求超时，请检查 ahzhyy-xcx.ahcce.com 分流');
+                err.signTimeout = op === 'daySignIn';
+                throw err;
+            }
+            await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+    }
+}
+
+async function wxnApiOnce(state, profile, routePath, params, opts) {
     opts = opts || {};
     const p = profile || WXN_PROFILES.whchd;
     let bodyData;
@@ -448,7 +468,7 @@ async function wxnApi(state, profile, routePath, params, opts) {
     if (opts.tenant) headers["Tenant-Id"] = "000000";
     const resp = await new Promise((resolve, reject) => $httpClient.post({
         url: p.apiBase + routePath.substring(p.routeBase.length),
-        timeout: 15,
+        timeout: p === WXN_PROFILES.wxnm ? 25 : 15,
         headers: headers,
         body: JSON.stringify({ data: bodyData })
     }, (err, res, body) => {
@@ -562,7 +582,21 @@ async function wxnTaskProfile(profile) {
         wxnNotify(p, "今日已签到", "已连续签到 " + (Number(info.signInDays) || 0) + " 天");
         return;
     }
-    let signed = await wxnApiAuth(state, p, base + "/daySignIn", null);
+    let signed;
+    try { signed = await wxnApiAuth(state, p, base + "/daySignIn", null); }
+    catch (e) {
+        if (!e.signTimeout) throw e;
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        try {
+            const check = await wxnApiAuth(state, p, base + "/isSignIn", null);
+            if (wxnApiOk(check) && Number(check.inner.data.status) === 1) {
+                wxnNotify(p, "今日已签到", "提交超时，复查确认今日已签到");
+                return;
+            }
+        } catch (ex) { wxnLog(p, "复查失败：" + wxnError(ex)); }
+        wxnNotify(p, "签到结果待确认", "daySignIn 超时，未重复提交。请在小程序查看今日签到状态。");
+        return;
+    }
     if (!wxnApiOk(signed) || signed.inner.data !== true) {
         wxnLog(p, "签到失败：" + wxnErrMsg(signed));
         wxnNotify(p, "签到失败", wxnErrMsg(signed));
