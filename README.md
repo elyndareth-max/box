@@ -28,6 +28,7 @@
 | 一点万象签到 | LPX | 每日 00:01 自动签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx` |
 | 悦马星空签到 | LPX | 每日 08:30 签到及积分查询 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ymxk.lpx` |
 | 美的服务签到 | LPX | 每日 09:10 签到及登录态刷新 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/midea.lpx` |
+| T3打车 | LPX | 每日 09:18 签到与福气任务 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/t3cx.lpx` |
 | 皖小能与芜湖充换电 | LPX | 每日 08:35 双平台签到 | `https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/wxnwhchd.lpx` |
 
 ### 插件直链汇总
@@ -45,6 +46,7 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/pdddk.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/mixc.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/ymxk.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/midea.lpx
+https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/t3cx.lpx
 https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/wxnwhchd.lpx
 ```
 
