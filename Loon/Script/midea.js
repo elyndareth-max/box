@@ -144,14 +144,14 @@ function mdPost(url, payload, st) {
         "Referer": "https://servicewechat.com/" + MD_WX_APPID + "/588/page-frame.html",
         "User-Agent": MD_UA
     };
-    const opts = { url: url, timeout: 20, headers: headers, body: JSON.stringify(payload || {}) };
+    const opts = { url: url, timeout: 30, headers: headers, body: JSON.stringify(payload || {}) };
     return new Promise((resolve, reject) => {
         let settled = false;
         const timer = setTimeout(() => {
             if (settled) return;
             settled = true;
             reject(new Error("请求超时"));
-        }, 20000);
+        }, 30000);
         $httpClient.post(opts, (err, res, data) => {
             if (settled) return;
             settled = true;
@@ -277,7 +277,12 @@ async function mdTask() {
         try {
             initRes = await mdPost(MD_INIT_URL, mdInitPayload(st), st);
         } catch (e) {
-            mdNotify("签到失败", "网络请求失败：" + mdError(e));
+            if (/timeout|timed out|超时/i.test(mdError(e)) && attempt === 0) {
+                mdLog("initData 请求超时，2 秒后安全重试查询");
+                await mdSleep(2000);
+                continue;
+            }
+            mdNotify("签到失败", "initData 网络请求失败：" + mdError(e) + "。请检查 mcsp-api.midea.com 的插件代理指向");
             return;
         }
         mdLog("initData HTTP=" + initRes.status);
@@ -316,7 +321,20 @@ async function mdTask() {
             restParams: { gameId: MD_GAME_ID, actvId: MD_ACTV_ID, rootCode: MD_ROOT_CODE, appCode: MD_APP_CODE }
         }, st);
     } catch (e) {
-        mdNotify("签到失败", "签到请求失败：" + mdError(e));
+        if (/timeout|timed out|超时/i.test(mdError(e))) {
+            await mdSleep(1500);
+            try {
+                const check = await mdPost(MD_INIT_URL, mdInitPayload(st), st);
+                const state = check.json && mdCode(check.json) === "000000" ? mdParseInit(check.json) : null;
+                if (state && state.signed) {
+                    mdNotify("签到成功", "提交请求超时，复查确认今日已签到。" + mdSummary(state));
+                    return;
+                }
+                mdNotify("签到结果待确认", "提交请求超时且复查未确认；为避免重复签到，本次未自动重发。请稍后查看小程序签到状态。");
+            } catch (checkErr) {
+                mdNotify("签到结果待确认", "提交及复查均超时；为避免重复签到，未自动重发。请检查 mcsp-api.midea.com 的插件代理指向并查看小程序状态。");
+            }
+        } else mdNotify("签到失败", "签到请求失败：" + mdError(e));
         return;
     }
     mdLog("sign HTTP=" + signRes.status);
