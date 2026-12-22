@@ -144,14 +144,14 @@ function mdPost(url, payload, st) {
         "Referer": "https://servicewechat.com/" + MD_WX_APPID + "/588/page-frame.html",
         "User-Agent": MD_UA
     };
-    const opts = { url: url, timeout: 30, headers: headers, body: JSON.stringify(payload || {}) };
+    const opts = { url: url, timeout: 30000, headers: headers, body: JSON.stringify(payload || {}) }; // Loon: milliseconds, not seconds
     return new Promise((resolve, reject) => {
         let settled = false;
         const timer = setTimeout(() => {
             if (settled) return;
             settled = true;
             reject(new Error("请求超时"));
-        }, 30000);
+        }, 35000);
         $httpClient.post(opts, (err, res, data) => {
             if (settled) return;
             settled = true;
