@@ -60,7 +60,7 @@ function httpPost(url, headers, body, cb) {
       function (err) { cb(err && (err.error || JSON.stringify(err)) || "fetch error", null); }
     );
   } else {
-    $httpClient.post({ url: url, headers: headers, body: body }, function (err, resp, data) {
+    $httpClient.post({ url: url, timeout: 30000, headers: headers, body: body }, function (err, resp, data) {
       if (err) cb(typeof err === "string" ? err : JSON.stringify(err), null);
       else cb(null, data);
     });
