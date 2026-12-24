@@ -1,11 +1,11 @@
 #!name=PingMe 签到与视频奖励
-#!desc=v1.0.1 自动获取 CK，签到及最多 5 次视频奖励。更新后请进入「我的」页重新获取 CK。支持原生代理指向。
+#!desc=v1.0.1 自动获取 CK，签到及最多 5 次视频奖励。更新后请进入「我的」页重新获取 CK。支持原生代理指向；网络超时的视频请求会重试一次。
 #!author=TG@ZenMoFiShi, Minis
 #!homepage=https://github.com/elyndareth-max/box
 #!openUrl=https://github.com/elyndareth-max/box/blob/main/Loon/LPX/PingMe.lpx
 #!tag=签到
 #!icon=https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/PingMe.png
-#!date=2026-12-22 13:56:36
+#!date=2026-12-24 20:55:27
 
 [Argument]
 arg2 = switch, false, true, tag=PingMe 获取 CK

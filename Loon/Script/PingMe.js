@@ -143,7 +143,11 @@ function pmRequest(account, path, extra) {
   if (account.policy === 'direct') options.node = 'DIRECT';
   return new Promise((resolve, reject) => {
     $httpClient.get(options, (err, response, body) => {
-      if (err) return reject(new Error(pmError(err)));
+      if (err) {
+        const error = new Error(pmError(err));
+        error.networkTimeout = /timeout|timed out|超时/i.test(error.message);
+        return reject(error);
+      }
       resolve({statusCode: response && (response.status || response.statusCode), body: body || ''});
     });
   }).then(resp => {
@@ -201,7 +205,14 @@ async function pmExecute(id, account, store) {
     messages.push(`视频：${before.notallowvideobonusreason || '当前不可领取，跳过无效请求'}`);
   } else for (let i = 1; i <= PM_VIDEO_COUNT; i++) {
     try {
-      const result = await pmRequest(account, 'videoBonus');
+      let result;
+      try { result = await pmRequest(account, 'videoBonus'); }
+      catch (e) {
+        if (!e.networkTimeout) throw e;
+        console.log(`[PingMe] 视频 ${i} 请求超时，等待 3 秒后重试一次`);
+        await pmSleep(3000);
+        result = await pmRequest(account, 'videoBonus');
+      }
       const amount = Number(pmAmount(result, before.videobonus)) || 0;
       videoOK++;
       videoCoins += amount;

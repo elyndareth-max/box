@@ -75,6 +75,12 @@ https://raw.githubusercontent.com/elyndareth-max/box/main/Loon/LPX/wxnwhchd.lpx
 - 使用 Loon 原生 `PROXY` 代理指向；请求超时设为 30,000 毫秒
 - 更新后请开启获取 CK，再进入「我的」页保存新版凭证
 
+### 一点点奶茶签到
+- 打开小程序「我的」页自动保存 CK，每日 08:38 签到及核对连签奖励
+- 订阅积分、分享积分任务（周上限 100）；可自动补签，仅使用已有次数
+- 使用 Loon 原生 `PROXY` 代理指向；请求超时单位为毫秒
+- 更新后请进入小程序「我的」页重新获取 CK
+
 ### Reddit 去广告
 - 过滤 GraphQL 返回中的推广内容
 - 关闭 NSFW 提示（可配置）
