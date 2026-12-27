@@ -1,26 +1,37 @@
-  # Emby 分流规则
+# Emby 分流规则
    
-  # 用户自定义 Emby 服务器
-  # emos
-  - DOMAIN-SUFFIX,emos.best
-  # 非越媒体库
-  - DOMAIN-SUFFIX,sfcj.org
-  # 银河列车 GingaRessha
-  - DOMAIN-SUFFIX,ciallo.party
-  - DOMAIN-SUFFIX,embyplayer.top
-  # Drivemby
-  - DOMAIN-SUFFIX,drivemby.com
-  # nyamedia
-  - DOMAIN-SUFFIX,bangumi.ca
-  # 飞了个喵
-  - DOMAIN-SUFFIX,meowfly.de
-  # OkEmby
-  - DOMAIN-SUFFIX,okemby.org
-  # mebian
-  - DOMAIN-SUFFIX,nijigem.by
-  # 墨云阁
-  - DOMAIN-SUFFIX,mobaiemby.site
-  # doubon
-  - DOMAIN-SUFFIX,114514.quest
-  # 予初
-  - DOMAIN-SUFFIX,yuchu.tv
+# 用户自定义 Emby 服务器
+
+# emos
+DOMAIN-SUFFIX,emos.best
+
+# 非越媒体库
+DOMAIN-SUFFIX,sfcj.org
+
+# 银河列车 GingaRessha
+DOMAIN-SUFFIX,ciallo.party
+DOMAIN-SUFFIX,embyplayer.top
+ 
+# Drivemby
+DOMAIN-SUFFIX,drivemby.com
+
+# nyamedia
+DOMAIN-SUFFIX,bangumi.ca
+
+# 飞了个喵
+DOMAIN-SUFFIX,meowfly.de
+
+# OkEmby
+DOMAIN-SUFFIX,okemby.org
+
+# mebian
+DOMAIN-SUFFIX,nijigem.by
+
+# 墨云阁
+DOMAIN-SUFFIX,mobaiemby.site
+
+# doubon
+DOMAIN-SUFFIX,114514.quest
+
+# 予初
+DOMAIN-SUFFIX,yuchu.tv
