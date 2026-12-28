@@ -2,16 +2,16 @@
 #!desc = QQ音乐每日签到、定时金币、红包雨
 #!author = MaYIHEI
 #!icon = https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png
+#!date=2026-12-28 22:29:27
 
 [Argument]
-qqmusic_cookie = switch, true, tag = Cookie获取开关, desc = 获取成功后可关闭
+arg1 = switch, false, true, tag = "QQ音乐Cookie", desc = 获取成功后可关闭
 
 [MITM]
 hostname = u6.y.qq.com
 
 [Script]
-request if ${url} ~= /^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*(EveryDaySignLvzScore|GetSignInSummary)/i then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js") with tag="QQ音乐Cookie", argument={qqmusic_cookie}
-
+request if ${url} ~= /^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*(EveryDaySignLvzScore|GetSignInSummary)/i then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js") with tag="QQ音乐Cookie"
 cron "0 30 7 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js") with tag="QQ音乐每日任务"
 
 cron "0 * 9-10 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js") with tag="QQ音乐定时金币"
