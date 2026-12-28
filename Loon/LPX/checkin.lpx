@@ -1,0 +1,7 @@
+#!name=签到汇总
+#!desc=每日自动汇总签到结果
+#!author=MaYIHEI
+#!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/paperclip-checkin.png
+
+[Script]
+cron "30 11 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/summary/summary.js, timeout=60, tag=签到汇总
