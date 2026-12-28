@@ -1,0 +1,15 @@
+#!name=小米有品每日签到
+#!desc=小米有品Cookie获取、每日自动签到
+#!author=MaYIHEI
+#!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/youpin.png
+
+[Argument]
+arg1 = switch, false, true, tag=有品Cookie获取开关
+
+[Script]
+http-request ^https:\/\/m\.xiaomiyoupin\.com\/mtop\/act\/redPacketSign\/getActInfo script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/youpin/youpin.js, requires-body=true, timeout=60, enable={arg1}, tag=有品Cookie
+
+cron "5 9 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/youpin/youpin.js, timeout=60, tag=有品每日签到
+
+[MITM]
+hostname = m.xiaomiyoupin.com
