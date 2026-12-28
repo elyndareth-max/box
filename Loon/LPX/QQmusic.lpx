@@ -1,14 +1,14 @@
-#!name=QQ音乐每日任务
-#!desc=QQ音乐每日签到、定时金币、红包雨，Cookie获取支持独立开关
-#!author=MaYIHEI
-#!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png
-#!homepage=https://github.com/MaYIHEI/paperclip
+#!name = QQ音乐每日任务
+#!desc = QQ音乐每日签到、定时金币、红包雨，Cookie获取支持独立开关
+#!author = MaYIHEI
+#!icon = https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png
+#!loon_version = 3.5.3(1014)
 
-#!arguments=Cookie获取开关:true
-#!arguments-desc=获取QQ音乐Cookie，成功后可关闭
+[Argument]
+qqmusic_cookie = switch, true, tag = Cookie获取开关, desc = 获取QQ音乐Cookie，获取成功后可关闭
 
 [Script]
-http-request ^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*(EveryDaySignLvzScore|GetSignInSummary) script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js, timeout=60, tag=QQ音乐Cookie获取, enable=true
+http-request ^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*(EveryDaySignLvzScore|GetSignInSummary) script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js, requires-body=true, timeout=60, argument={qqmusic_cookie}, tag=QQ音乐Cookie获取, enable=true
 
 cron "0 30 7 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js, timeout=60, tag=QQ音乐每日任务, enable=true
 
