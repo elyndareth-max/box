@@ -1,0 +1,15 @@
+#!name=百度网盘每日签到
+#!desc=百度网盘Cookie获取、每日自动签到
+#!author=MaYIHEI
+#!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/baidunetdisk.png
+
+[Argument]
+arg1 = switch, false, true, tag=百度网盘Cookie获取开关
+
+[Script]
+http-request ^https:\/\/pan\.baidu\.com\/coins\/taskcenter\/signinlist script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/baidunetdisk/baidunetdisk.js, requires-body=true, timeout=60, enable={arg1}, tag=百度网盘Cookie
+
+cron "15 8 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/baidunetdisk/baidunetdisk.js, timeout=60, tag=百度网盘每日签到
+
+[MITM]
+hostname =  pan.baidu.com
